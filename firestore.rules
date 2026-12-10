@@ -1,0 +1,147 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['defaultProvider', 'defaultModel', 'theme', 'displayName', 'photoURL', 'updatedAt']);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get, delete: if prefId == 'global' && request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow list: if false;
+      allow create, update: if prefId == 'global'
+        && request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.conversationId == conversationId
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /users/{userId}/documents/{documentId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.sizeBytes <= 20971520
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && !(resource.data.status in ['indexed', 'completed', 'failed'])
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/documents/{documentId}/chunks/{chunkId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.documentId == documentId
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /users/{userId}/credentials/{credentialId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create, update: if credentialId in ['gemini', 'openai', 'anthropic', 'tavily', 'gmail_oauth', 'gmail_imap']
+        && request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.provider == credentialId
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/connectedApps/{appId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create, update: if appId in ['gmail', 'tavily']
+        && request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.appId == appId
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/dailyBriefs/{briefId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.briefDate == briefId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.briefDate == briefId
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/briefSchedules/{scheduleId} {
+      allow read, delete: if scheduleId == 'default' && request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create, update: if scheduleId == 'default'
+        && request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && (!request.resource.data.enabled || request.resource.data.recurringConsent == true)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/evaluations/{evalId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.openaiRun.provider == 'openai'
+        && request.resource.data.geminiRun.provider == 'gemini'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crossEvaluation', 'summary', 'updatedAt'])
+        && request.resource.data.crossEvaluation is map
+        && request.resource.data.crossEvaluation.reviewOfOpenAi.reviewerProvider == 'gemini'
+        && request.resource.data.crossEvaluation.reviewOfGemini.reviewerProvider == 'openai';
+    }
+
+    match /users/{userId}/usageLogs/{logId} {
+      allow read, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId
+        && request.resource.data.ownerId == userId
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /users/{userId}/memories/{memoryId} {
+      allow get, create, update: if false;
+      allow list, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/providerStatus/{provider} {
+      allow get, create, update: if false;
+      allow list, delete: if request.auth != null && request.auth.token.email_verified == true && request.auth.uid == userId;
+    }
+  }
+}
